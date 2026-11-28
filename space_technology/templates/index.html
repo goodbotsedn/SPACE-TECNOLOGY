@@ -302,12 +302,86 @@
       </form>
       <div class="download-unlocked" id="downloadUnlocked" hidden>
         <b>✓ Licencia verificada</b>
-        <p>Acceso habilitado para clientes autorizados de Goodbotsend.</p>
-        <a class="button button-primary" href="https://webgoodbotsend.onrender.com/" target="_blank" rel="noopener noreferrer">Ir al portal de descarga Goodbotsend ↗</a>
+        <p>Acceso habilitado para descargar Goodbotsend Desktop Edition v2.5.</p>
+        <a class="button button-primary" id="directDownloadLink" href="#" target="_blank" rel="noopener noreferrer">Descargar Goodbotsend v2.5 (.exe) ↗</a>
       </div>
     </div>
   </div>
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    (function () {
+      const form = document.getElementById("licenseForm");
+      const inputPass = document.getElementById("licensePassword");
+      const feedback = document.getElementById("licenseFeedback");
+      const unlockedBox = document.getElementById("downloadUnlocked");
+      const directDownloadLink = document.getElementById("directDownloadLink");
+
+      if (!form || !inputPass) return;
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const password = inputPass.value.trim();
+        const submitBtn = form.querySelector('button[type="submit"]');
+
+        if (feedback) {
+          feedback.textContent = "";
+        }
+
+        if (!password) {
+          if (feedback) feedback.textContent = "Ingresa la contraseña de licencia.";
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Validando...";
+        }
+
+        try {
+          const res = await fetch("/api/descargar-goodbotsend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password }),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok || !data.ok) {
+            if (feedback) {
+              feedback.textContent =
+                data.mensaje || "Contraseña no válida. Verifica tu clave o solicítala por WhatsApp.";
+            }
+            return;
+          }
+
+          if (unlockedBox) {
+            unlockedBox.hidden = false;
+          }
+
+          if (directDownloadLink && data.download_url) {
+            directDownloadLink.href = data.download_url;
+          }
+
+          if (data.download_url) {
+            window.location.href = data.download_url;
+          }
+
+          inputPass.value = "";
+        } catch (err) {
+          if (feedback) {
+            feedback.textContent = "No se pudo validar la clave. Intenta nuevamente.";
+          }
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Validar contraseña";
+          }
+        }
+      }, true);
+    })();
+  </script>
 </body>
 </html>
